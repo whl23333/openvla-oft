@@ -67,6 +67,25 @@ TASK_MAX_STEPS = {
     TaskSuite.LIBERO_10: 520,  # longest training demo has 505 steps
     TaskSuite.LIBERO_90: 400,  # longest training demo has 373 steps
 }
+LIBERO_PRO_SUFFIXES = ("_object", "_swap", "_lan", "_task", "_env")
+
+
+def get_base_task_suite(task_suite_name: str) -> str:
+    """Map a LIBERO-Pro suite such as libero_10_lan back to libero_10."""
+    for suffix in LIBERO_PRO_SUFFIXES:
+        base = task_suite_name[: -len(suffix)] if task_suite_name.endswith(suffix) else None
+        if base in {suite.value for suite in TaskSuite}:
+            return base
+    return task_suite_name
+
+
+def get_task_max_steps(task_suite_name: str) -> int:
+    base = get_base_task_suite(task_suite_name)
+    if task_suite_name in TASK_MAX_STEPS:
+        return TASK_MAX_STEPS[task_suite_name]
+    if base in TASK_MAX_STEPS:
+        return TASK_MAX_STEPS[base]
+    raise ValueError(f"No max-step mapping for task suite {task_suite_name!r}.")
 
 
 # Set up logging
@@ -120,6 +139,7 @@ class GenerateConfig:
     #################################################################################################################
     run_id_note: Optional[str] = None                # Extra note to add to end of run ID for logging
     local_log_dir: str = "./experiments/logs"        # Local directory for eval logs
+    save_video: bool = False                         # Whether to save rollout videos
 
     use_wandb: bool = False                          # Whether to also log results in Weights & Biases
     wandb_entity: str = "your-wandb-entity"          # Name of WandB entity
@@ -139,8 +159,9 @@ def validate_config(cfg: GenerateConfig) -> None:
 
     assert not (cfg.load_in_8bit and cfg.load_in_4bit), "Cannot use both 8-bit and 4-bit quantization!"
 
-    # Validate task suite
-    assert cfg.task_suite_name in [suite.value for suite in TaskSuite], f"Invalid task suite: {cfg.task_suite_name}"
+    # Validate task suite, including LIBERO-Pro perturbed names such as libero_10_object
+    base_suite = get_base_task_suite(cfg.task_suite_name)
+    assert base_suite in [suite.value for suite in TaskSuite], f"Invalid task suite: {cfg.task_suite_name}"
 
 
 def initialize_model(cfg: GenerateConfig):
@@ -178,8 +199,8 @@ def initialize_model(cfg: GenerateConfig):
 
 def check_unnorm_key(cfg: GenerateConfig, model) -> None:
     """Check that the model contains the action un-normalization key."""
-    # Initialize unnorm_key
-    unnorm_key = cfg.task_suite_name
+    # Initialize unnorm_key from the base suite, not a LIBERO-Pro perturbation suffix
+    unnorm_key = cfg.unnorm_key or get_base_task_suite(cfg.task_suite_name)
 
     # In some cases, the key must be manually modified (e.g. after training on a modified version of the dataset
     # with the suffix "_no_noops" in the dataset name)
@@ -308,7 +329,7 @@ def run_episode(
     # Setup
     t = 0
     replay_images = []
-    max_steps = TASK_MAX_STEPS[cfg.task_suite_name]
+    max_steps = get_task_max_steps(cfg.task_suite_name)
 
     # Run episode
     success = False
@@ -429,10 +450,10 @@ def run_task(
             task_successes += 1
             total_successes += 1
 
-        # Save replay video
-        save_rollout_video(
-            replay_images, total_episodes, success=success, task_description=task_description, log_file=log_file
-        )
+        if cfg.save_video:
+            save_rollout_video(
+                replay_images, total_episodes, success=success, task_description=task_description, log_file=log_file
+            )
 
         # Log results
         log_message(f"Success: {success}", log_file)

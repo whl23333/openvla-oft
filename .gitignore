@@ -151,3 +151,8 @@ data/
 # Rollout videos and wandb logs
 rollouts/
 wandb/
+
+# eval logs
+/experiments/logs/
+
+MUJOCO_LOG.TXT
