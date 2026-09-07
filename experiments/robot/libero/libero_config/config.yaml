@@ -1,0 +1,5 @@
+assets: /group/ycyang/jfwu/LIBERO/libero/libero/assets
+bddl_files: /group/ycyang/jfwu/LIBERO/libero/libero/bddl_files
+benchmark_root: /group/ycyang/jfwu/LIBERO/libero/libero
+datasets: /group/ycyang/jfwu/LIBERO/libero/datasets
+init_states: /group/ycyang/jfwu/LIBERO/libero/libero/init_files

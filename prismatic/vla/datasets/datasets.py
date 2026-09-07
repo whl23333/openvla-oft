@@ -113,7 +113,15 @@ class RLDSDataset(IterableDataset):
             mixture_spec = [(self.data_mix, 1.0)]
 
         # fmt: off
-        if "aloha" in self.data_mix:
+        from prismatic.vla.datasets.rlds.oxe.configs import OXE_DATASET_CONFIGS
+
+        dataset_cfg = OXE_DATASET_CONFIGS.get(self.data_mix, {})
+        configured_views = tuple(
+            key for key, value in dataset_cfg.get("image_obs_keys", {}).items() if value is not None
+        )
+        if configured_views:
+            load_camera_views = configured_views
+        elif "aloha" in self.data_mix:
             load_camera_views = ("primary", "left_wrist", "right_wrist")
         else:
             load_camera_views = ("primary", "wrist")

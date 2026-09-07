@@ -88,6 +88,16 @@ def get_task_max_steps(task_suite_name: str) -> int:
     raise ValueError(f"No max-step mapping for task suite {task_suite_name!r}.")
 
 
+def parse_task_ids(task_ids: Optional[str], num_tasks: int) -> list:
+    """Parse '0', '0,2,5', or '0-2' into a list of task indices."""
+    if task_ids is None:
+        return list(range(num_tasks))
+    if "-" in task_ids:
+        start, end = map(int, task_ids.split("-"))
+        return list(range(start, end + 1))
+    return [int(x) for x in task_ids.split(",")]
+
+
 # Set up logging
 logging.basicConfig(
     level=logging.INFO,
@@ -133,6 +143,7 @@ class GenerateConfig:
     num_trials_per_task: int = 50                    # Number of rollouts per task
     initial_states_path: str = "DEFAULT"             # "DEFAULT", or path to initial states JSON file
     env_img_res: int = 256                           # Resolution for environment images (not policy input resolution)
+    task_ids: Optional[str] = None                   # None = all tasks; "0" or "0,2,5" or "0-2"
 
     #################################################################################################################
     # Utils
@@ -500,13 +511,14 @@ def eval_libero(cfg: GenerateConfig) -> float:
     # Initialize LIBERO task suite
     benchmark_dict = benchmark.get_benchmark_dict()
     task_suite = benchmark_dict[cfg.task_suite_name]()
-    num_tasks = task_suite.n_tasks
+    task_ids = parse_task_ids(cfg.task_ids, task_suite.n_tasks)
 
     log_message(f"Task suite: {cfg.task_suite_name}", log_file)
+    log_message(f"Task ids: {task_ids}", log_file)
 
     # Start evaluation
     total_episodes, total_successes = 0, 0
-    for task_id in tqdm.tqdm(range(num_tasks)):
+    for task_id in tqdm.tqdm(task_ids):
         total_episodes, total_successes = run_task(
             cfg,
             task_suite,

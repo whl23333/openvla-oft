@@ -39,6 +39,7 @@ from experiments.robot.libero.run_libero_eval import (
     initialize_model,
     load_initial_states,
     log_message,
+    parse_task_ids,
     process_action,
     validate_config,
 )
@@ -111,15 +112,6 @@ class GenerateConfig:
     seed: int = 7
 
     # fmt: on
-
-
-def parse_task_ids(task_ids: Optional[str], num_tasks: int) -> list:
-    if task_ids is None:
-        return list(range(num_tasks))
-    if "-" in task_ids:
-        start, end = map(int, task_ids.split("-"))
-        return list(range(start, end + 1))
-    return [int(x) for x in task_ids.split(",")]
 
 
 def setup_logging(cfg: GenerateConfig):

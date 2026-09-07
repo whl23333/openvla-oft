@@ -1,0 +1,5 @@
+assets: /home/sunlids/whl/LIBERO-PRO/libero/libero/assets
+bddl_files: /home/sunlids/whl/LIBERO-PRO/libero/libero/bddl_files
+benchmark_root: /home/sunlids/whl/LIBERO-PRO/libero/libero
+datasets: /home/sunlids/whl/LIBERO-PRO/libero/datasets
+init_states: /home/sunlids/whl/LIBERO-PRO/libero/libero/init_files
